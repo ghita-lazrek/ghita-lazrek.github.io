@@ -5,6 +5,7 @@
   // background: a slowly turning 3D network of medical devices; packets flow along the links,
   // and some malicious packets are caught by the detector before they reach their target
   const cv = document.querySelector('canvas.mesh');
+  const still = true; // static background: drawn once, no motion
   if (cv && cv.getContext) {
     const ctx = cv.getContext('2d');
     const C = { rose: '232,106,160', lav: '169,139,224', wine: '184,50,110', plum: '122,63,168', teal: '58,170,160' };
@@ -47,7 +48,7 @@
     const frame = now => {
       const dt = Math.min(50, now - last || 16) / 16.7; last = now; t += dt;
       mx += (tmx - mx) * .04; my += (tmy - my) * .04;
-      rotY += .0009 * dt; tiltX = -.18 + my * .12; const yaw = rotY + mx * .25; const keep = rotY; rotY = yaw;
+      if (!still) rotY += .0009 * dt; tiltX = -.18 + my * .12; const yaw = rotY + mx * .25; const keep = rotY; rotY = yaw;
       scrollT += ((scrollY * .08) - scrollT) * .1;
       project(); rotY = keep;
       ctx.clearRect(0, 0, W, H);
@@ -70,7 +71,7 @@
         ctx.fillStyle = `rgba(${p.c},${.8 * p.a})`; ctx.beginPath(); ctx.arc(p.sx, p.sy, r, 0, 7); ctx.fill();
       }
       // packets with comet trails; malicious ones are intercepted by a hexagonal shield
-      if (Math.random() < .06 * dt) spawn();
+      if (!still && Math.random() < .06 * dt) spawn();
       packets = packets.filter(k => {
         k.t += k.v * dt;
         const x = k.a.sx + (k.b.sx - k.a.sx) * k.t, y = k.a.sy + (k.b.sy - k.a.sy) * k.t, col = k.bad ? C.wine : C.teal;
@@ -88,11 +89,11 @@
         else { ctx.strokeStyle = `rgba(${b.col},${(1 - q) * .7})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.s + q * 26 * b.grow, 0, 7); ctx.stroke(); }
         return true;
       });
-      if (!reduce) requestAnimationFrame(frame);
+      if (!reduce && !still) requestAnimationFrame(frame);
     };
     size();
-    addEventListener('resize', () => { size(); if (reduce) frame(performance.now()); });
-    addEventListener('pointermove', e => { tmx = e.clientX / innerWidth * 2 - 1; tmy = e.clientY / innerHeight * 2 - 1; }, { passive: true });
+    addEventListener('resize', () => { size(); if (reduce || still) frame(performance.now()); });
+    if (!still) addEventListener('pointermove', e => { tmx = e.clientX / innerWidth * 2 - 1; tmy = e.clientY / innerHeight * 2 - 1; }, { passive: true });
     document.addEventListener('pointerleave', () => { tmx = 0; tmy = 0; });
     requestAnimationFrame(frame);
   }
